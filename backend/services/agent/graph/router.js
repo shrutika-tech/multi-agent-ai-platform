@@ -1,0 +1,122 @@
+import { getModel } from "../config/llmModels.js"
+import { parseAgentWorkflow } from "../utils/parseAgentWorkflow.js"
+
+export const router = async (state) => {
+
+  const request=String(state.prompt || "")
+  const asksToCreate=/\b(create|generate|make|build|produce|design)\b/i.test(request)
+  const asksForPresentation=/\b(powerpoint|pptx?|presentation|slide deck)\b/i.test(request)
+  const asksForPoster=/\b(poster|image|picture|visual)\b/i.test(request)
+  const workflow = parseAgentWorkflow(request)
+  if (workflow) {
+    return {
+      ...state,
+      agent: "multiAgent",
+      multiAgentPlan: workflow
+    }
+  }
+
+  if(asksToCreate && asksForPresentation && asksForPoster){
+    return {
+      ...state,
+      agent:"multiOutput"
+    }
+  }
+
+  if (state.agent && state.agent !== "auto") {
+    return {
+      ...state,
+      agent: state.agent
+    }
+  }
+
+  if(state.file){
+if(state.file.mimetype==="application/pdf"){
+    return {
+      ...state,
+      agent:"pdfRag"
+    }
+  }
+
+    if(state.file.mimetype.startsWith("image/")){
+    return {
+      ...state,
+      agent:"imageAnalyzer"
+    }
+  }
+  }
+
+  
+
+
+  const llm = await getModel("router")
+  const prompt = `You are an agent router.
+
+Available agents:
+
+- chat
+- search
+- coding
+- pdf
+- ppt
+- vision 
+
+Rules:
+
+chat:
+General conversation,
+explanations,
+learning,
+questions.
+
+search:
+Current events,
+latest information,
+news,
+recent developments,
+internet lookup.
+
+coding:
+Generate code,
+debug code,
+build projects,
+architecture,
+API design.
+
+pdf:
+Questions about generate PDFs
+or document context.
+
+ppt:
+Questions about generate ppts
+or ppt context.
+
+vision:
+  Generate image,
+  create image
+
+Return ONLY one word:
+
+chat
+search
+coding
+pdf
+ppt
+vision
+
+User Query:
+ ${state.prompt}
+`
+
+  const response = await llm.invoke(prompt)
+
+  return {
+    ...state,
+    agent: response.content
+      .trim()
+      .toLowerCase()
+  }
+
+
+
+}
