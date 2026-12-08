@@ -3,6 +3,6 @@ CortexAI - a full-stack AI assistant built with React, Node.js microservices, Mo
 
 ## Live Demo
 
-[Open the temporary demo](https://your-temporary-url.ngrok-free.app)
+[Open the temporary demo](npx ngrok http 5173)
 
 > This demo link is temporary and may expire.
