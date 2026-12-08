@@ -6,7 +6,8 @@ const messageSlice=createSlice({
       messages:[],
       artifacts:[],
       isLoading:false,
-      promptDraft:""
+      promptDraft:"",
+      selectedAgent:"Auto"
       
     },
     reducers:{
@@ -31,6 +32,13 @@ const messageSlice=createSlice({
        },
        clearPromptDraft:(state)=>{
         state.promptDraft=""
+       },
+       setSelectedAgent:(state,action)=>{
+        state.selectedAgent=action.payload
+       },
+       truncateMessagesFrom:(state,action)=>{
+        state.messages=state.messages.slice(0, action.payload)
+        state.artifacts=[]
        }
       
 
@@ -38,6 +46,6 @@ const messageSlice=createSlice({
    
 })
 
-export const {setMessages,clearMessages,addMessage,setArtifacts,setIsLoading,setPromptDraft,clearPromptDraft}=messageSlice.actions 
+export const {setMessages,clearMessages,addMessage,setArtifacts,setIsLoading,setPromptDraft,clearPromptDraft,setSelectedAgent,truncateMessagesFrom}=messageSlice.actions 
 export default messageSlice.reducer
 

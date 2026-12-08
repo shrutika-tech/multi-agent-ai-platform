@@ -12,7 +12,7 @@ function ChatArea() {
   useEffect(()=>{
   const getMesg=async () => {
     
-    if(selectedConversation){
+    if(selectedConversation && !selectedConversation.guest){
       if(selectedConversation.title=="New Chat")return;
 const data=await getMessages(selectedConversation?._id)
 console.log(data)

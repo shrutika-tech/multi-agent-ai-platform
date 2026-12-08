@@ -13,7 +13,10 @@ export const pdfAgent=async (state) => {
         
         const llm=await getModel("pdf")
         const onePage = state.pdfOnePage || /\bone[- ]page\b/i.test(String(state.prompt || ""))
-        const writingRules = onePage
+        const requestedPageCount = Number(String(state.prompt || "").match(/\b(\d+)\s*[- ]?page(?:s)?\b/i)?.[1]) || null
+        const writingRules = requestedPageCount
+          ? `Create exactly ${requestedPageCount} planned pages. Generate exactly ${requestedPageCount} sections, one section per page, with a clear progression from introduction to conclusion. Keep each section short enough to fit on one A4 page.`
+          : onePage
           ? "Create a concise one-page report with 3-5 short sections and no more than 5 brief points total. Keep each point to one sentence."
           : "Generate 4-8 sections. Each section should have 3-6 concise bullet points."
         const prompt=`
@@ -40,6 +43,13 @@ Structure:
 
 ${writingRules}
 
+Writing quality:
+- Write for a real reader, not as generic AI filler.
+- Give the document a clear beginning, useful middle sections, and a practical conclusion.
+- Use specific examples, consequences, recommendations, or next steps where the topic allows.
+- Avoid repeated points, vague phrases such as "in today's world", and unsupported statistics.
+- Keep headings short and informative; every point should add new information.
+
 Topic:
 
 ${state.prompt}
@@ -47,6 +57,13 @@ ${state.prompt}
 
         const res=await llm.invoke(prompt)
         const data=parseJsonResponse(res.content)
+        if (requestedPageCount) {
+          data.pdfPageCount = Math.min(Math.max(requestedPageCount, 2), 20)
+          data.sections = Array.isArray(data.sections) ? data.sections.slice(0, data.pdfPageCount) : []
+          while (data.sections.length < data.pdfPageCount) {
+            data.sections.push({ heading: `Part ${data.sections.length + 1}`, points: ["This section requires more detail from the requested topic."] })
+          }
+        }
        await deductCredits(state.userId,"pdf")
         
         const pdfBuffer=await generatePdf(data)
@@ -54,7 +71,7 @@ ${state.prompt}
         const filename=`pdf-${Date.now()}.pdf`
         await uploadToS3(filename,pdfBuffer,"application/pdf")
 
-        const downloadUrl=await getFromS3(filename,24*60)
+        const downloadUrl=await getFromS3(filename,60*60)
 
         return {
           ...state,
@@ -64,7 +81,7 @@ ${state.prompt}
 
 📥 [Download PDF](${downloadUrl})
 
-_Link expires in 10 minutes._`
+_This download link expires in 1 hour._`
         }
 
     } catch (error) {

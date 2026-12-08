@@ -8,6 +8,7 @@ import { pdfAgent } from "../agents/pdf.agent.js";
 import { pptAgent } from "../agents/ppt.agent.js";
 import { visionAgent } from "../agents/vision.agent.js";
 import { pdfRag } from "../agents/pdfRag.agent.js";
+import { pdfEdit } from "../agents/pdfEdit.agent.js";
 import { imageAnalyzer } from "../agents/imageAnalyzer.agent.js";
 import { multiOutputAgent } from "../agents/multiOutput.agent.js";
 import { multiAgentAgent } from "../agents/multiAgent.agent.js";
@@ -22,6 +23,7 @@ workflow.addNode("pdf",pdfAgent)
 workflow.addNode("ppt",pptAgent)
 workflow.addNode("vision",visionAgent)
 workflow.addNode("pdfRag",pdfRag)
+workflow.addNode("pdfEdit",pdfEdit)
 workflow.addNode("imageAnalyzer",imageAnalyzer)
 workflow.addNode("multiOutput",multiOutputAgent)
 workflow.addNode("multiAgent",multiAgentAgent)
@@ -43,6 +45,8 @@ workflow.addConditionalEdges("router",(state)=>{
      return "vision";
     case "pdfRag":
      return "pdfRag";
+    case "pdfEdit":
+     return "pdfEdit";
      case "imageAnalyzer":
      return "imageAnalyzer";  
     case "multiOutput":
@@ -60,6 +64,7 @@ workflow.addConditionalEdges("router",(state)=>{
    ppt:"ppt" ,
    vision:"vision",
    pdfRag:"pdfRag",
+   pdfEdit:"pdfEdit",
    imageAnalyzer :"imageAnalyzer",
    multiOutput:"multiOutput",
    multiAgent:"multiAgent"
@@ -73,6 +78,7 @@ workflow.addEdge("pdf","__end__")
 workflow.addEdge("ppt","__end__")
 workflow.addEdge("vision","__end__")
 workflow.addEdge("pdfRag","__end__")
+workflow.addEdge("pdfEdit","__end__")
 workflow.addEdge("imageAnalyzer","__end__")
 workflow.addEdge("multiOutput","__end__")
 workflow.addEdge("multiAgent","__end__")

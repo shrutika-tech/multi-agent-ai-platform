@@ -14,6 +14,7 @@ export const agentState=Annotation.Root({
     pptOutline:Annotation(),
     pptSlideCount:Annotation(),
     pdfOnePage:Annotation(),
+    pdfPageCount:Annotation(),
     multiAgentPlan:Annotation(),
     agentResults:Annotation(),
     file:Annotation()

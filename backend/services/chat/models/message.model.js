@@ -28,6 +28,7 @@ const messageSchema=new mongoose.Schema({
         enum:["user","assistant"]
     },
     content:String,
+    attachmentName:String,
     images:[String],
     artifacts:[artifactSchema]
 

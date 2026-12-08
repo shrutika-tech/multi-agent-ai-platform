@@ -1,14 +1,15 @@
-import { Check, Copy, ExternalLink, FileX2, X } from 'lucide-react'
+import { Check, Copy, Edit3, ExternalLink, X } from 'lucide-react'
 import React from 'react'
 import { useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism'
-function MessageBubble({ role, content, images }) {
+function MessageBubble({ role, content, images = [], attachmentName, onEdit }) {
   const isUser = role === "user"
   const [lightBox, setLightBox] = useState(null)
   const [copiedCode, setCopiedCode] = useState("")
+  const [copiedMessage, setCopiedMessage] = useState(false)
 
   const copyCode = async (code) => {
     await navigator.clipboard.writeText(code)
@@ -18,15 +19,21 @@ function MessageBubble({ role, content, images }) {
     }, 2000)
   }
 
+  const copyMessage = async () => {
+    await navigator.clipboard.writeText(content || "")
+    setCopiedMessage(true)
+    setTimeout(() => setCopiedMessage(false), 2000)
+  }
+
 
   return (
     <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
       <div className={`w-fit max-w-[92vw] md:max-w-[72%]
-  px-4 py-2.5 rounded-2xl
+  px-4 py-2.5 rounded-2xl glass-panel
   break-words overflow-hidden text-[18px]
   leading-relaxed
         ${isUser
-          ? "bg-gradient-to-br from-indigo-500 to-violet-700 text-white rounded-tr-sm"
+          ? "bg-[#6a6fd6] text-[#0b0b14] rounded-tr-sm"
           : " text-slate-200 rounded-tl-sm"
         }`}>
 
@@ -46,6 +53,11 @@ function MessageBubble({ role, content, images }) {
             ))}
           </div>
         )}
+
+        {attachmentName && <div className='mb-3 flex items-center gap-2 rounded-lg border border-white/15 bg-black/10 px-3 py-2 text-sm text-white/90'>
+          <span className='rounded bg-white/15 px-2 py-0.5 text-xs'>FILE</span>
+          <span className='truncate'>{attachmentName}</span>
+        </div>}
 
 
         <Markdown
@@ -182,6 +194,28 @@ function MessageBubble({ role, content, images }) {
 
 
 
+        <div className={`flex items-center gap-1 mt-2 ${isUser ? "justify-end" : "justify-start"}`}>
+          <button
+            type="button"
+            onClick={copyMessage}
+            title="Copy message"
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-white/10 hover:text-slate-200 transition-colors"
+          >
+            {copiedMessage ? <Check size={13} /> : <Copy size={13} />}
+            {copiedMessage ? "Copied" : "Copy"}
+          </button>
+          {isUser && onEdit && (
+            <button
+              type="button"
+              onClick={() => onEdit(content || "")}
+              title="Edit message"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-white/10 hover:text-slate-200 transition-colors"
+            >
+              <Edit3 size={13} />
+              Edit
+            </button>
+          )}
+        </div>
       </div>
       {lightBox &&
         <div className='fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6'>

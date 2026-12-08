@@ -24,12 +24,13 @@ Format:
 "slides":[
 {
 "title":"",
+"subtitle":"",
 "points":[
 "",
 "",
-"",
 ""
-]
+],
+"takeaway":""
 }
 ]
 }
@@ -37,7 +38,14 @@ Format:
 Rules:
 
 - Generate exactly ${contentSlideCount} content slides. The PowerPoint template adds a cover slide and a closing slide, making ${totalSlideCount} slides total.
-- Each slide should have 4-6 concise bullet points.
+- Build a clear story: context/problem, key insights, evidence or examples, approach, implications, and conclusion.
+- Each slide must have a short subtitle that explains the point of the slide.
+- Each slide should have exactly 3-4 concise points, each under 14 words.
+- Add one strong, specific takeaway sentence per slide.
+- Do not repeat the title as a bullet point.
+- Prefer concrete examples, comparisons, numbers, mechanisms, and consequences over generic claims.
+- The opening slide title must be compelling and the subtitle must explain the audience value.
+- The final content slide must summarize recommendations or next actions.
 - No markdown.
 - No explanation.
 - No code block.
@@ -66,8 +74,11 @@ if (!data.title || !Array.isArray(data.slides) || data.slides.length === 0) {
 }
 data.slides = data.slides.map((slide) => ({
     title: slide.title || "Key Takeaways",
+    subtitle: slide.subtitle || "The key idea and why it matters",
     points: Array.isArray(slide.points) ? slide.points.filter((point) => typeof point === "string") : []
+    ,takeaway: slide.takeaway || "The evidence points to a practical opportunity for action."
 }))
+data.subtitle = data.subtitle || `A concise, evidence-led presentation about ${data.title}`
 await deductCredits(state.userId,"ppt")
 const ppt=await generatePpt(data)
 const buffer=await ppt.write({
@@ -77,7 +88,7 @@ const buffer=await ppt.write({
 const filename=`ppt-${Date.now()}.pptx`
 
 await uploadToS3(filename,buffer,"application/vnd.openxmlformats-officedocument.presentationml.presentation")
-const downloadUrl=await getFromS3(filename,24*60*60)
+const downloadUrl=await getFromS3(filename,60*60)
 
 return {
     ...state,
@@ -88,7 +99,7 @@ return {
 
 📥 [Download PPT](${downloadUrl})
 
-_Link expires in 10 minutes._`
+_This download link expires in 1 hour._`
 }
 
     } catch (error) {

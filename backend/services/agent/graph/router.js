@@ -23,18 +23,11 @@ export const router = async (state) => {
     }
   }
 
-  if (state.agent && state.agent !== "auto") {
-    return {
-      ...state,
-      agent: state.agent
-    }
-  }
-
   if(state.file){
 if(state.file.mimetype==="application/pdf"){
     return {
       ...state,
-      agent:"pdfRag"
+      agent: /\b(edit|modify|margin|header|footer|page number|numbered)\b/i.test(request) ? "pdfEdit" : "pdfRag"
     }
   }
 
@@ -44,6 +37,13 @@ if(state.file.mimetype==="application/pdf"){
       agent:"imageAnalyzer"
     }
   }
+  }
+
+  if (state.agent && state.agent !== "auto") {
+    return {
+      ...state,
+      agent: state.agent
+    }
   }
 
   

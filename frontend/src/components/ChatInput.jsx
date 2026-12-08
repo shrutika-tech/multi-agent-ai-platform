@@ -2,7 +2,7 @@ import { Code2, FileText, Globe, ImageIcon, MessageSquare, Mic, MicOff, Papercli
 import React, { useEffect, useState } from 'react'
 import sendMessage from '../features/sendMessage'
 import { useDispatch, useSelector } from 'react-redux'
-import { addMessage, clearPromptDraft, setArtifacts, setIsLoading, setMessages } from '../redux/messageSlice'
+import { addMessage, clearPromptDraft, setArtifacts, setIsLoading, setMessages, setSelectedAgent } from '../redux/messageSlice'
 import { createConversation } from '../features/createConversation'
 import { addConversation, setConvTitle, setSelectedConversation } from '../redux/conversationSlice'
 import { updateConversation } from '../features/updateConversation'
@@ -11,11 +11,12 @@ import { useRef } from 'react'
 
 function ChatInput() {
   const [value, setValue] = useState("")
-  const [selectedAgent, setSelectedAgent] = useState("Auto")
   const { selectedConversation } = useSelector(state => state.conversation)
-  const { messages, isLoading } = useSelector(state => state.message)
+  const { messages, isLoading, selectedAgent } = useSelector(state => state.message)
   const [selectedFile, setSelectedFile] = useState(null)
   const [listening, setListening] = useState(false)
+  const [micError, setMicError] = useState("")
+  const [agentToast, setAgentToast] = useState("")
   const recognitionRef = useRef(null)
   const fileRef = useRef(null)
   const promptRef = useRef(null)
@@ -41,32 +42,70 @@ function ChatInput() {
 
     recognition.onresult = (event) => {
       let transcript = ""
-
       for (let index = event.resultIndex; index < event.results.length; index++) {
-
         transcript += event.results[index][0].transcript
       }
-      setValue(transcript)
+      if (transcript.trim()) setValue((current) => `${current}${current ? " " : ""}${transcript.trim()}`)
+    }
+
+    recognition.onstart = () => {
+      setMicError("")
+      setListening(true)
     }
 
     recognition.onend = () => {
       setListening(false)
     }
 
+    recognition.onerror = (event) => {
+      setListening(false)
+      const messages = {
+        "not-allowed": "Microphone permission was blocked. Allow microphone access in your browser.",
+        "audio-capture": "No microphone was detected. Check your microphone connection.",
+        "no-speech": "No speech detected. Try speaking closer to the microphone.",
+        "network": "Speech recognition needs an internet connection in this browser."
+      }
+      setMicError(messages[event.error] || `Microphone error: ${event.error}`)
+    }
+
     recognitionRef.current = recognition
   }, [])
 
-  const toggleMic = () => {
+  const toggleMic = async () => {
     if (!recognitionRef.current) {
-      alert("speech recognition not supported")
+      setMicError("Voice typing is not supported in this browser. Use Chrome or Edge.")
       return
     }
     if (listening) {
       recognitionRef.current.stop()
       setListening(false)
     } else {
-      recognitionRef.current.start()
-      setListening(true)
+      setMicError("")
+      try {
+        if (navigator.mediaDevices?.getUserMedia) {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+          stream.getTracks().forEach(track => track.stop())
+        }
+        const recognition = recognitionRef.current
+        try {
+          recognition.abort()
+        } catch {}
+        window.setTimeout(() => {
+          try {
+            recognition.start()
+          } catch {
+            setMicError("Voice typing is still resetting. Please click the mic again.")
+          }
+        }, 180)
+      } catch (error) {
+        if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError") {
+          setMicError("Microphone permission is blocked. Allow it for localhost, then refresh.")
+        } else if (error.name === "NotFoundError") {
+          setMicError("No microphone was detected. Connect a microphone and try again.")
+        } else {
+          setMicError("Could not start voice typing. Try Chrome or Edge.")
+        }
+      }
     }
 
   }
@@ -85,7 +124,9 @@ function ChatInput() {
     try {
       let conversation = selectedConversation
       if (!conversation) {
-        const conv = await createConversation()
+        const conv = sessionStorage.getItem('cortex_guest_id')
+          ? { _id: crypto.randomUUID(), title: 'New Chat', guest: true }
+          : await createConversation()
         if (!conv?._id) throw new Error('Could not start a new chat. Please try again.')
         dispatch(setMessages([]))
         dispatch(setSelectedConversation(conv))
@@ -93,7 +134,7 @@ function ChatInput() {
         conversation = conv
       }
 
-      if (conversation.title === "New Chat") {
+      if (conversation.title === "New Chat" && !conversation.guest) {
         await updateConversation({ id: conversation._id, title: prompt })
         dispatch(setConvTitle({ conversationId: conversation._id, title: prompt.slice(0, 40) }))
       }
@@ -104,7 +145,7 @@ function ChatInput() {
       formData.append("agent", selectedAgent.toLowerCase())
       if (selectedFile) formData.append("file", selectedFile)
 
-      dispatch(addMessage({ role: "user", content: prompt }))
+      dispatch(addMessage({ role: "user", content: prompt, attachmentName: selectedFile?.name }))
       setValue("")
       const data = await sendMessage(formData)
       if (!data?.answer) throw new Error(data?.error || 'The agent returned no answer. Please try again.')
@@ -164,8 +205,9 @@ function ChatInput() {
   ]
 
   return (
-    <div className='w-full overflow-hidden px-3 md:px-5 py-4 border-t border-white/[0.06] bg-[#0d0f14]'>
-      <div className='flex flex-col gap-2 bg-white/[0.03] border border-white/[0.07] rounded-2xl px-4 pt-3.5 pb-3'>
+    <div className='w-full overflow-hidden px-3 md:px-5 py-4 border-t border-white/[0.06] bg-transparent'>
+      {agentToast && <div role='status' className='pointer-events-none fixed left-1/2 top-20 z-50 -translate-x-1/2 rounded-xl border border-white/10 bg-[#171923]/95 px-4 py-2.5 text-sm font-medium text-slate-100 shadow-2xl shadow-black/30 backdrop-blur-xl animate-[toastIn_.25s_ease-out]'>{agentToast}</div>}
+      <div className='glass-raised flex flex-col gap-2 rounded-2xl px-4 pt-3.5 pb-3'>
 
       <div className='flex w-full gap-2 pr-1 flex-wrap'>
           {agents.map((agent) => {
@@ -173,7 +215,12 @@ function ChatInput() {
             const Icon = agent.icon
             return (
               <div
-                onClick={() => setSelectedAgent(agent.label)}
+                onClick={() => {
+                  dispatch(setSelectedAgent(agent.label))
+                  setAgentToast(`${agent.label} workspace selected`)
+                  window.clearTimeout(window.__agentToastTimer)
+                  window.__agentToastTimer = window.setTimeout(() => setAgentToast(""), 1800)
+                }}
                 className={`
             flex-shrink-0
             cursor-pointer
@@ -183,13 +230,13 @@ function ChatInput() {
             px-3
             py-2
             rounded-full
-            text-xs
+            text-sm
             font-medium
             border
-            transition-all
+            transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/10 active:scale-95
 
             ${isActive
-                    ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white border-transparent shadow-[0_1px_8px_rgba(99,102,241,.35)]"
+                    ? "bg-[#6a6fd6] text-[#0b0b14] border-transparent shadow-[0_1px_8px_rgba(106,111,214,.22)]"
                     : "bg-white/[0.03] text-slate-400 border-white/[0.06] hover:bg-white/[0.07]"
                   }
           `}>
@@ -242,10 +289,17 @@ function ChatInput() {
           ref={promptRef}
           placeholder='Ask Anything...'
           onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault()
+              handleSendMessage()
+            }
+          }}
           value={value}
-          className="w-full bg-transparent outline-none resize-none text-[14px] text-slate-200 placeholder:text-slate-600 leading-relaxed [scrollbar-width:none] [&::-webkit-scrollbar]:hidden disabled:opacity-50"
+          className="w-full bg-transparent outline-none resize-none text-[17px] text-slate-200 placeholder:text-slate-500 leading-relaxed [scrollbar-width:none] [&::-webkit-scrollbar]:hidden disabled:opacity-50"
           rows={3}
         />
+        {micError && <p className='text-xs text-amber-300/90 px-1'>{micError}</p>}
         <div className='flex items-center justify-between'>
           <div className='flex items-center gap-1'>
 

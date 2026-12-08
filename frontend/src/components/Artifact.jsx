@@ -1,5 +1,5 @@
-import { Check, Code2, Copy, Eye, PanelRightClose, PanelRightOpen, X } from 'lucide-react'
-import React, { useState } from 'react'
+import { Check, Code2, Copy, Download, Eye, PanelRightClose, PanelRightOpen, X } from 'lucide-react'
+import React, { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { AnimatePresence, easeInOut, motion } from "motion/react"
 import Editor from '@monaco-editor/react';
@@ -10,6 +10,27 @@ function Artifact() {
   const [activeFile, setActiveFile] = useState(0)
   const [copied, setCopied] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [panelWidth, setPanelWidth] = useState(440)
+  const [resizing, setResizing] = useState(false)
+  useEffect(() => {
+    if (!resizing) return
+    const handleMove = (event) => {
+      const nextWidth = window.innerWidth - event.clientX
+      setPanelWidth(Math.min(760, Math.max(320, nextWidth)))
+    }
+    const stopResize = () => setResizing(false)
+    document.addEventListener("pointermove", handleMove)
+    document.addEventListener("pointerup", stopResize)
+    document.body.style.cursor = "col-resize"
+    document.body.style.userSelect = "none"
+    return () => {
+      document.removeEventListener("pointermove", handleMove)
+      document.removeEventListener("pointerup", stopResize)
+      document.body.style.cursor = ""
+      document.body.style.userSelect = ""
+    }
+  }, [resizing])
+
   if (artifacts.length == 0) return;
 
 
@@ -46,6 +67,19 @@ function Artifact() {
     setTimeout(() => {
       setCopied(false)
     }, 2000)
+  }
+
+  const handleDownload = () => {
+    if (!file?.content) return
+    const blob = new Blob([file.content], { type: "text/plain;charset=utf-8" })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement("a")
+    anchor.href = url
+    anchor.download = file.name || "code.txt"
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    URL.revokeObjectURL(url)
   }
 
   const detectLanguage = (fileName = "") => {
@@ -91,7 +125,7 @@ function Artifact() {
   const PanelContent = ({onClose}) => {
     return (
       <>
-        {!collapsed ? <div className='flex flex-col h-full bg-[#0d0f14]'>
+        {!collapsed ? <div className='glass-panel flex flex-col h-full bg-black/20'>
 
           <div className='h-14 px-4 border-b border-white/[0.06] flex items-center gap-3 shrink-0'>
             <button className='flex items-center justify-center w-7 h-7 rounded-lg text-slate-500 hover:text-slate-200 hover:bg-white/[0.05] transition-colors duration-150 bg-transparent border-none cursor-pointer shrink-0' onClick={onClose ?? (() => setCollapsed(true))}>
@@ -110,6 +144,13 @@ function Artifact() {
                 className='flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium text-slate-400 hover:text-slate-200 hover:bg-white/[0.05] rounded-lg transition-colors duration-150 bg-transparent border-none cursor-pointer'
               >
                 {copied ? <Check size={15} /> : <Copy size={15} />}
+              </button>
+              <button
+                onClick={handleDownload}
+                title="Download selected file"
+                className='flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium text-slate-400 hover:text-slate-200 hover:bg-white/[0.05] rounded-lg transition-colors duration-150 bg-transparent border-none cursor-pointer'
+              >
+                <Download size={15} />
               </button>
             </div>
             {canPreview &&
@@ -139,7 +180,7 @@ function Artifact() {
                   className={`px-4 py-2.5 text-[11px] font-medium whitespace-nowrap transition-colors duration-150 border-r border-white/[0.05] relative cursor-pointer bg-transparent   ${activeFile === index ? "text-indigo-400" : "text-slate-500 hover:text-slate-300"}`}
                 >
                   {f?.name}
-                  {activeFile === index && <div className='absolute bottom-0 left-0 right-0 h-[2px] bg-indigo-500 rounded-t-full' />}
+                  {activeFile === index && <motion.div layoutId='active-file-tab' className='absolute bottom-0 left-0 right-0 h-[2px] bg-indigo-500 rounded-t-full' />}
 
                 </button>
               ))
@@ -226,13 +267,24 @@ function Artifact() {
 
 
       <motion.div
-        initial={{ width: 400 }}
-        animate={{ width: collapsed ? 48 : 400 }}
+        initial={{ width: panelWidth }}
+        animate={{ width: collapsed ? 48 : panelWidth }}
         transition={{
           duration: 0.25,
           ease: easeInOut
         }}
         className='hidden lg:flex h-full border-l border-white/[0.06] flex-col overflow-hidden shrink-0 '>
+        {!collapsed && <div
+          role='separator'
+          aria-label='Resize artifact panel'
+          aria-orientation='vertical'
+          onPointerDown={(event) => {
+            event.preventDefault()
+            setResizing(true)
+          }}
+          className='absolute z-30 h-full w-2 -translate-x-1 cursor-col-resize bg-transparent hover:bg-indigo-500/40 transition-colors'
+          style={{ right: `${panelWidth - 1}px` }}
+        />}
 
         <PanelContent />
       </motion.div>

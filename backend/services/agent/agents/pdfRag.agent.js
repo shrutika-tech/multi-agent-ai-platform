@@ -15,7 +15,8 @@ export const pdfRag=async (state)=>{
       })
 
       const result=await pdf.getText()
-      const text=result.text
+      const text=String(result.text || "").replace(/\s+/g, " ").trim()
+      if (!text) throw new Error("This PDF does not contain extractable text. It may be scanned or image-only.")
 
       const spilliter=new RecursiveCharacterTextSplitter({
         chunkSize:1000,
@@ -27,8 +28,11 @@ export const pdfRag=async (state)=>{
       const store=await vectorStore(docs,collectionName)
 
       const relevantDocs=await store.similaritySearch(state.prompt,5)
-      
-      const context=relevantDocs.map(d=>d.pageContent).join("\n\n")
+      const retrievedContext=relevantDocs.map(d=>d.pageContent).join("\n\n").trim()
+      const isBroadRequest=/\b(summarize|summary|summarise|overview|explain the document|what is this)\b/i.test(state.prompt || "")
+      const context=isBroadRequest
+        ? text.slice(0, 18000)
+        : retrievedContext || text.slice(0, 12000)
       
       const llm=await getModel("pdf-rag")
 
@@ -71,8 +75,10 @@ new HumanMessage(`
             ...state,
             aiResponse:error?.data?.message || `PDF analysis failed: ${error?.message || "unknown error"}`
         }
-   }finally{
-         fs.unlinkSync(state.file.path)
+    }finally{
+         if (state.file?.path) {
+           try { fs.unlinkSync(state.file.path) } catch {}
+         }
    }
 
 

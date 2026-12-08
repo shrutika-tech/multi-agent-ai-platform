@@ -11,7 +11,7 @@ const {messages}=useSelector(state=>state.message)
       <div className='flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-500/10 border border-indigo-500/20'>
         <MessageSquare size={13} className="text-indigo-400"/>
       </div>
-      <div className='min-w-0 truncate text-[14px] font-semibold text-slate-100 tracking-tight'>
+      <div className='min-w-0 truncate text-[16px] font-semibold text-slate-100 tracking-tight'>
 {selectedConversation?.title || "New Chat"}
       </div>
       <div className='shrink-0 text-[10px] font-medium text-slate-600 bg-white/[0.04] border border-white/[0.06] px-2 py-0.5 rounded-full'>

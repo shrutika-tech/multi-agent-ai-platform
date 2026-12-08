@@ -4,6 +4,11 @@ const protect=async (req,res,next) => {
     try {
         const sessionId=req.cookies?.session
         if(!sessionId){
+            const guestId=req.headers["x-guest-id"]
+            if(guestId && /^guest-[a-f0-9-]{16,80}$/i.test(guestId)){
+                req.user={userId:guestId,guest:true}
+                return next()
+            }
             return res.status(400).json({message:"unauthorized"})
         }
         const session=await redis.get(`session-${sessionId}`)

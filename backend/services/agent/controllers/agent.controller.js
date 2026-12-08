@@ -10,6 +10,7 @@ export const agent=async (req,res,next) => {
         const file=req.file
         console.log("file",file)
         const userId=req.headers["x-user-id"]
+        const isGuest=req.headers["x-guest-user"] === "true"
         let userMemories=[]
         if(agent === "chat" || agent === "search") {
             try {
@@ -22,18 +23,20 @@ export const agent=async (req,res,next) => {
                 console.warn("Could not load saved memories for chat",memoryError.message)
             }
         }
-        await axios.post(`${process.env.CHAT_SERVICE}/save-message`,{
-            conversationId,role:"user",content:prompt
+        if (!isGuest) await axios.post(`${process.env.CHAT_SERVICE}/save-message`,{
+        conversationId,role:"user",content:prompt,attachmentName:file?.originalname
         })
         const result=await graph.invoke({
             prompt,conversationId,agent,userId,file,userMemories
         })
         console.log("result",result)
-       await addMessage(conversationId,"user",prompt)
+        if (!isGuest) {
+        await addMessage(conversationId,"user",prompt)
         await addMessage(conversationId,"assistant",result.aiResponse)
         await axios.post(`${process.env.CHAT_SERVICE}/save-message`,{
             conversationId,role:"assistant",content:result?.aiResponse,images:result?.images,artifacts:result?.artifacts
         })
+        }
         return res.status(200).json({
             answer:result?.aiResponse,
             images:result?.images,
