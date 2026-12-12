@@ -27,7 +27,7 @@ export const router = async (state) => {
 if(state.file.mimetype==="application/pdf"){
     return {
       ...state,
-      agent: /\b(edit|modify|margin|header|footer|page number|numbered)\b/i.test(request) ? "pdfEdit" : "pdfRag"
+      agent: /\b(edit|modify|margin|border|borders|bordering|outline|frame|header|footer|page number|numbered)\b/i.test(request) ? "pdfEdit" : "pdfRag"
     }
   }
 

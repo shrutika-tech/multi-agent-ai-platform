@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react"
 
 export const MODE_THEMES = {
-  Auto: { accent: "#6a6fd6", accent2: "#75506f", glow: "rgba(106,111,214,.12)", pattern: "orbit" },
-  Chat: { accent: "#4a5a9a", accent2: "#39456f", glow: "rgba(74,90,154,.11)", pattern: "bubbles" },
+  Auto: { accent: "#9a6b91", accent2: "#76556f", glow: "rgba(154,107,145,.14)", pattern: "orbit" },
+  Chat: { accent: "#526ea8", accent2: "#3d567f", glow: "rgba(82,110,168,.14)", pattern: "bubbles" },
   Coding: { accent: "#2f6f66", accent2: "#244f4b", glow: "rgba(47,111,102,.11)", pattern: "grid" },
   PDF: { accent: "#8a6a3f", accent2: "#634c32", glow: "rgba(138,106,63,.11)", pattern: "diagonal" },
   PPT: { accent: "#7a4468", accent2: "#58344f", glow: "rgba(122,68,104,.11)", pattern: "slides" },

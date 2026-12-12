@@ -58,7 +58,7 @@ function LoadingAnimation() {
                             label.split("").map((ch, i) => (
                                 <motion.div
                                     key={i}
-                                    className="text-[16px] font-medium tracking-wide text-slate-400"
+                                    className="text-[0.8889rem] font-medium tracking-wide text-slate-400"
                                     animate={{ opacity: [0.3, 1, 0.3] }}
                                     transition={{
                                         duration: 1.4,

@@ -55,8 +55,23 @@ Topic:
 ${state.prompt}
         `
 
-        const res=await llm.invoke(prompt)
-        const data=parseJsonResponse(res.content)
+        let res=await llm.invoke(prompt)
+        let data
+        try {
+          data=parseJsonResponse(res.content)
+        } catch {
+          const repair=await llm.invoke([
+            "Repair this document outline into valid JSON only.",
+            "Required shape: {\"title\":\"\",\"subtitle\":\"\",\"sections\":[{\"heading\":\"\",\"points\":[\"\"]}]}",
+            "Return concise, complete sections with no markdown.",
+            "Broken response:",
+            typeof res.content === "string" ? res.content : JSON.stringify(res.content)
+          ].join("\n"))
+          data=parseJsonResponse(repair.content)
+        }
+        if (!data.title || !Array.isArray(data.sections)) {
+          throw new Error("The document model returned an incomplete outline.")
+        }
         if (requestedPageCount) {
           data.pdfPageCount = Math.min(Math.max(requestedPageCount, 2), 20)
           data.sections = Array.isArray(data.sections) ? data.sections.slice(0, data.pdfPageCount) : []
@@ -71,7 +86,7 @@ ${state.prompt}
         const filename=`pdf-${Date.now()}.pdf`
         await uploadToS3(filename,pdfBuffer,"application/pdf")
 
-        const downloadUrl=await getFromS3(filename,60*60)
+        const downloadUrl="/api/agent/download/"+encodeURIComponent(filename)
 
         return {
           ...state,
@@ -81,7 +96,7 @@ ${state.prompt}
 
 📥 [Download PDF](${downloadUrl})
 
-_This download link expires in 1 hour._`
+_Download this file anytime from the link above._`
         }
 
     } catch (error) {

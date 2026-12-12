@@ -37,7 +37,7 @@ const extension=contentType === "image/jpeg" ? "jpg" : contentType.split("/")[1]
 const filename=`image-${Date.now()}.${extension}`
 
 await uploadToS3(filename,buffer,contentType)
-const downloadUrl=await getFromS3(filename,60*60)
+const downloadUrl="/api/agent/download/"+encodeURIComponent(filename)
 await deductCredits(state.userId,"vision")
 
 return {
@@ -48,7 +48,7 @@ return {
 
 📥 [Download Image](${downloadUrl})
 
-⏳ This download link expires in 1 hour.`
+_Download this image anytime from the link above._`
 }
     } catch (error) {
        console.error("Image generation failed:",error?.response?.data?.error?.message || error?.response?.data?.message || error?.message)

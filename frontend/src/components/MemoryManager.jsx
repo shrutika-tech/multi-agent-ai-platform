@@ -60,7 +60,7 @@ export default function MemoryManager({ onClose }) {
         <button onClick={onClose} aria-label="Close memories" className="rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-white"><X size={18}/></button>
       </div>
       <form onSubmit={addMemory} className="mt-5">
-        <label htmlFor="memory-content" className="mb-2 block text-xs font-medium text-slate-300">What should Chat remember?</label>
+          <label htmlFor="memory-content" className="mb-2 block text-sm font-medium text-slate-300">What should Chat remember?</label>
         <div className="flex gap-2">
           <input id="memory-content" value={content} onChange={(event) => setContent(event.target.value)} maxLength={500} placeholder="I prefer short, simple explanations" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none placeholder:text-slate-600 focus:border-indigo-500/60" />
           <button disabled={!content.trim() || saving} className="flex shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-sm font-medium hover:bg-indigo-500 disabled:opacity-50"><Plus size={16}/>{saving ? "Saving" : "Save"}</button>

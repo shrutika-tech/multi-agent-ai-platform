@@ -5,6 +5,7 @@ import { uploadToS3 } from "../utils/uploadToS3.js"
 import { deductCredits } from "../utils/deductCredits.js"
 import { checkAgentLimit } from "../config/agentLimit.js"
 import { formatAgentError } from "../utils/formatAgentError.js"
+import { parseJsonResponse } from "../utils/parseJsonResponse.js"
 export const pptAgent=async (state) => {
     try {
         await checkAgentLimit(state.userId,"ppt")
@@ -68,7 +69,19 @@ const jsonEnd = cleanedContent.lastIndexOf("}")
 const jsonContent = jsonStart >= 0 && jsonEnd > jsonStart
     ? cleanedContent.slice(jsonStart, jsonEnd + 1)
     : cleanedContent
-const data=JSON.parse(jsonContent)
+let data
+try {
+    data=parseJsonResponse(jsonContent)
+} catch {
+    const repair=await llm.invoke([
+        "Repair this presentation outline into valid JSON only.",
+        "Required shape: {\"title\":\"\",\"subtitle\":\"\",\"slides\":[{\"title\":\"\",\"subtitle\":\"\",\"points\":[\"\"],\"takeaway\":\"\"}]}",
+        "Return exactly " + contentSlideCount + " content slides.",
+        "Broken response:",
+        cleanedContent
+    ].join("\n"))
+    data=parseJsonResponse(repair.content)
+}
 if (!data.title || !Array.isArray(data.slides) || data.slides.length === 0) {
     throw new Error("The AI returned an incomplete presentation outline.")
 }
@@ -78,6 +91,15 @@ data.slides = data.slides.map((slide) => ({
     points: Array.isArray(slide.points) ? slide.points.filter((point) => typeof point === "string") : []
     ,takeaway: slide.takeaway || "The evidence points to a practical opportunity for action."
 }))
+while (data.slides.length < contentSlideCount) {
+    data.slides.push({
+        title: "Key Takeaway " + (data.slides.length + 1),
+        subtitle: "A practical conclusion",
+        points: ["Apply the insight to the next decision.", "Measure the result and iterate.", "Keep the user outcome visible."],
+        takeaway: "Consistent execution turns the insight into progress."
+    })
+}
+data.slides = data.slides.slice(0, contentSlideCount)
 data.subtitle = data.subtitle || `A concise, evidence-led presentation about ${data.title}`
 await deductCredits(state.userId,"ppt")
 const ppt=await generatePpt(data)
@@ -88,7 +110,7 @@ const buffer=await ppt.write({
 const filename=`ppt-${Date.now()}.pptx`
 
 await uploadToS3(filename,buffer,"application/vnd.openxmlformats-officedocument.presentationml.presentation")
-const downloadUrl=await getFromS3(filename,60*60)
+const downloadUrl="/api/agent/download/"+encodeURIComponent(filename)
 
 return {
     ...state,
@@ -99,7 +121,7 @@ return {
 
 📥 [Download PPT](${downloadUrl})
 
-_This download link expires in 1 hour._`
+_Download this file anytime from the link above._`
 }
 
     } catch (error) {

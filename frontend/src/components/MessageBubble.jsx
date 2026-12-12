@@ -28,12 +28,13 @@ function MessageBubble({ role, content, images = [], attachmentName, onEdit }) {
 
   return (
     <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
-      <div className={`w-fit max-w-[92vw] md:max-w-[72%]
+      <div className="flex flex-col max-w-[92vw] md:max-w-[72%]">
+      <div className={`w-fit max-w-full
   px-4 py-2.5 rounded-2xl glass-panel
-  break-words overflow-hidden text-[18px]
+  break-words overflow-hidden text-[1.3889rem] sm:text-[1.5rem]
   leading-relaxed
         ${isUser
-          ? "bg-[#6a6fd6] text-[#0b0b14] rounded-tr-sm"
+          ? "bg-[#6a6fd6] text-[#e6e6ee] rounded-tr-sm"
           : " text-slate-200 rounded-tl-sm"
         }`}>
 
@@ -55,7 +56,7 @@ function MessageBubble({ role, content, images = [], attachmentName, onEdit }) {
         )}
 
         {attachmentName && <div className='mb-3 flex items-center gap-2 rounded-lg border border-white/15 bg-black/10 px-3 py-2 text-sm text-white/90'>
-          <span className='rounded bg-white/15 px-2 py-0.5 text-xs'>FILE</span>
+          <span className='rounded bg-white/15 px-2 py-0.5 text-sm'>FILE</span>
           <span className='truncate'>{attachmentName}</span>
         </div>}
 
@@ -133,10 +134,10 @@ function MessageBubble({ role, content, images = [], attachmentName, onEdit }) {
               return (
                 <div className='my-4 overflow-hidden rounded-xl border border-white/10 bg-[#111318]'>
                   <div className='flex items-center justify-between bg-[#1b1d24] border-b border-white/10 px-4 py-2'>
-                    <span className='uppercase text-xs text-slate-400'>
+                    <span className='uppercase text-sm text-slate-400'>
                       {language}
                     </span>
-                    <button className='flex items-center gap-1 text-xs' 
+                    <button className='flex min-h-11 items-center gap-1 text-sm' 
                     onClick={() => copyCode(value)}>
                       {
                         copiedCode == value ?
@@ -159,7 +160,7 @@ function MessageBubble({ role, content, images = [], attachmentName, onEdit }) {
                       margin: 0,
                       padding: "16px",
                       background: "#0d1117",
-                      fontSize: "16px",
+                      fontSize: "0.8889rem",
                     }}
 
                   >
@@ -194,25 +195,26 @@ function MessageBubble({ role, content, images = [], attachmentName, onEdit }) {
 
 
 
-        <div className={`flex items-center gap-1 mt-2 ${isUser ? "justify-end" : "justify-start"}`}>
+      </div>
+        <div className={`flex items-center gap-1 mt-1.5 px-1 ${isUser ? "justify-end" : "justify-start"}`}>
           <button
             type="button"
             onClick={copyMessage}
             title="Copy message"
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-white/10 hover:text-slate-200 transition-colors"
+            aria-label="Copy message"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-slate-100 transition-colors"
           >
-            {copiedMessage ? <Check size={13} /> : <Copy size={13} />}
-            {copiedMessage ? "Copied" : "Copy"}
+            {copiedMessage ? <Check size={18} /> : <Copy size={18} />}
           </button>
           {isUser && onEdit && (
             <button
               type="button"
               onClick={() => onEdit(content || "")}
               title="Edit message"
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-400 hover:bg-white/10 hover:text-slate-200 transition-colors"
+              aria-label="Edit message"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-slate-100 transition-colors"
             >
-              <Edit3 size={13} />
-              Edit
+              <Edit3 size={18} />
             </button>
           )}
         </div>

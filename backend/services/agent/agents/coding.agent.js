@@ -75,8 +75,11 @@ const normalizeFiles = (files, userPrompt) => {
 export const codingAgent=async (state) => {
 try {
    await checkAgentLimit(state.userId,"coding")
-   const intentLlm=await getModel("intent")
    const llm=await getModel("coding")
+   const requestText=String(state.prompt || "").toLowerCase()
+   let intent = /\b(build|create|make|write|generate|implement|develop|program|game|app|website|dashboard|api)\b/.test(requestText) ? "CODE_GENERATION" : null
+   if (!intent) {
+   const intentLlm=await getModel("intent")
    const intentRes=await intentLlm.invoke(`
     You are an intent classifier.
 
@@ -93,7 +96,8 @@ DOCUMENTATION
 User Request:
 ${state.prompt}
     `)
-    const intent=contentToText(intentRes.content).trim().replace(/^[`"']+|[`"']+$/g, "").toUpperCase()
+    intent=contentToText(intentRes.content).trim().replace(/^[`"']+|[`"']+$/g, "").toUpperCase()
+   }
     if(intent=="CODE_GENERATION"){
         const prompt=`
         You are CortexAI Coding Agent.
@@ -153,8 +157,26 @@ Rules:
 User Request:
 ${state.prompt}
         ` 
-        const res=await llm.invoke(prompt)
-        const files=getCodeFiles(res.content, state.prompt)
+        let res=await llm.invoke(prompt)
+        let files
+        try {
+          files=getCodeFiles(res.content, state.prompt)
+        } catch (formatError) {
+          const repairPrompt = [
+            "Repair the following coding response for this request.",
+            "Return only complete files using:",
+            "--- FILE: filename.ext ---",
+            "file contents",
+            "--- FILE: next-file.ext ---",
+            "file contents",
+            "User request:",
+            state.prompt,
+            "Original response:",
+            contentToText(res.content)
+          ].join("\n")
+          res=await llm.invoke(repairPrompt)
+          files=getCodeFiles(res.content, state.prompt)
+        }
         await deductCredits(state.userId,"coding")
         
         return {
@@ -209,9 +231,13 @@ ${state.prompt}
    }  
 } catch (error) {
    console.log(error)
+         const errorText=String(error?.message || error)
+         const rateLimited=error?.status===429 || error?.response?.status===429 || errorText.includes("rate_limit_exceeded") || errorText.includes("Rate limit reached")
          return {
             ...state,
-            aiResponse:error?.data?.message || `Code agent failed: ${error?.message || "unknown error"}`,
+            aiResponse:rateLimited
+              ? "The coding model is temporarily busy. Please try again in about 20 seconds."
+              : error?.data?.message || "Code agent failed: " + (error?.message || "unknown error"),
             artifacts:[]
         }
 }

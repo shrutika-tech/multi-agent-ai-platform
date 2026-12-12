@@ -12,7 +12,7 @@ export const agent=async (req,res,next) => {
         const userId=req.headers["x-user-id"]
         const isGuest=req.headers["x-guest-user"] === "true"
         let userMemories=[]
-        if(agent === "chat" || agent === "search") {
+        if(!isGuest && (agent === "chat" || agent === "search")) {
             try {
                 const {data}=await axios.get(`${process.env.CHAT_SERVICE}/memories`,{
                     headers:{"x-user-id":userId},

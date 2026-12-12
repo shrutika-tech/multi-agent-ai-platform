@@ -20,6 +20,7 @@ function ChatInput() {
   const recognitionRef = useRef(null)
   const fileRef = useRef(null)
   const promptRef = useRef(null)
+  const composerFormRef = useRef(null)
   const dispatch = useDispatch()
   const promptDraft = useSelector(state => state.message.promptDraft)
 
@@ -29,6 +30,30 @@ function ChatInput() {
     dispatch(clearPromptDraft())
     promptRef.current?.focus()
   }, [promptDraft, dispatch])
+
+  useEffect(() => {
+    const textarea = promptRef.current
+    if (!textarea) return
+    textarea.style.height = "auto"
+    textarea.style.height = `${textarea.scrollHeight}px`
+  }, [value])
+
+  useEffect(() => {
+    const selectPrompt = (event) => {
+      const prompt = event.detail
+      if (typeof prompt !== "string") return
+      setValue(prompt)
+      requestAnimationFrame(() => {
+        const textarea = promptRef.current
+        if (!textarea) return
+        textarea.focus()
+        textarea.style.height = "auto"
+        textarea.style.height = `${textarea.scrollHeight}px`
+      })
+    }
+    window.addEventListener("orbit:pick-prompt", selectPrompt)
+    return () => window.removeEventListener("orbit:pick-prompt", selectPrompt)
+  }, [])
 
 
   useEffect(() => {
@@ -147,9 +172,10 @@ function ChatInput() {
 
       dispatch(addMessage({ role: "user", content: prompt, attachmentName: selectedFile?.name }))
       setValue("")
+      setSelectedFile(null)
+      if (fileRef.current) fileRef.current.value = ""
       const data = await sendMessage(formData)
       if (!data?.answer) throw new Error(data?.error || 'The agent returned no answer. Please try again.')
-      setSelectedFile(null)
       dispatch(setArtifacts(data.artifacts || []))
       dispatch(addMessage({ role: "assistant", content: data.answer, images: data.images || [] }))
     } catch (error) {
@@ -205,11 +231,11 @@ function ChatInput() {
   ]
 
   return (
-    <div className='w-full overflow-hidden px-3 md:px-5 py-4 border-t border-white/[0.06] bg-transparent'>
+    <div ref={composerFormRef} className='w-full overflow-hidden px-3 md:px-5 py-4 border-t border-white/[0.06] bg-transparent'>
       {agentToast && <div role='status' className='pointer-events-none fixed left-1/2 top-20 z-50 -translate-x-1/2 rounded-xl border border-white/10 bg-[#171923]/95 px-4 py-2.5 text-sm font-medium text-slate-100 shadow-2xl shadow-black/30 backdrop-blur-xl animate-[toastIn_.25s_ease-out]'>{agentToast}</div>}
       <div className='glass-raised flex flex-col gap-2 rounded-2xl px-4 pt-3.5 pb-3'>
 
-      <div className='flex w-full gap-2 pr-1 flex-wrap'>
+      <div className='flex w-full gap-2 pr-1 flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
           {agents.map((agent) => {
             const isActive = selectedAgent === agent.label
             const Icon = agent.icon
@@ -236,7 +262,11 @@ function ChatInput() {
             transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/10 active:scale-95
 
             ${isActive
-                    ? "bg-[#6a6fd6] text-[#0b0b14] border-transparent shadow-[0_1px_8px_rgba(106,111,214,.22)]"
+                    ? (agent.label === "Chat"
+                      ? "bg-[#526ea8] text-[#f0f1f7] border-transparent shadow-[0_1px_8px_rgba(82,110,168,.26)]"
+                      : agent.label === "Auto"
+                        ? "bg-[#9a6b91] text-[#f7eef5] border-transparent shadow-[0_1px_8px_rgba(154,107,145,.26)]"
+                        : "bg-[#6a6fd6] text-[#0b0b14] border-transparent shadow-[0_1px_8px_rgba(106,111,214,.22)]")
                     : "bg-white/[0.03] text-slate-400 border-white/[0.06] hover:bg-white/[0.07]"
                   }
           `}>
@@ -269,10 +299,10 @@ function ChatInput() {
               }
 
               <div>
-                <p className='text-xs text-white'>
+                <p className='text-sm text-white'>
                   {selectedFile?.name}
                 </p>
-                <p className='text-[10px] text-slate-500'>
+                <p className='text-[0.875rem] text-slate-400'>
                   {Math.ceil(selectedFile.size)}KB
                 </p>
 
@@ -296,10 +326,10 @@ function ChatInput() {
             }
           }}
           value={value}
-          className="w-full bg-transparent outline-none resize-none text-[17px] text-slate-200 placeholder:text-slate-500 leading-relaxed [scrollbar-width:none] [&::-webkit-scrollbar]:hidden disabled:opacity-50"
+          className="w-full bg-transparent outline-none resize-none text-[1.1667rem] text-slate-200 placeholder:text-slate-400 leading-relaxed [scrollbar-width:none] [&::-webkit-scrollbar]:hidden disabled:opacity-50"
           rows={3}
         />
-        {micError && <p className='text-xs text-amber-300/90 px-1'>{micError}</p>}
+        {micError && <p className='text-sm text-amber-200 px-1'>{micError}</p>}
         <div className='flex items-center justify-between'>
           <div className='flex items-center gap-1'>
 

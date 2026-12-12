@@ -169,10 +169,10 @@ function SideBar() {
 >
                         <X/>
                     </button>
-                    <span className='text-[16px] font-semibold text-slate-100 tracking-tight flex-1'>
+                    <span className='text-[1.0556rem] font-semibold text-slate-100 tracking-tight flex-1'>
                         CortexAI
                     </span>
-                    <span className='text-[10px] font-medium text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-full tracking-wide'>free</span>
+                    <span className='text-[0.875rem] font-medium text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-full tracking-wide'>free</span>
                     <button className='flex items-center justify-center w-7 h-7 rounded-lg text-slate-500 hover:text-slate-200 hover:bg-white/[0.05] transition-colors duration-150 bg-transparent border-none cursor-pointer'
                         onClick={()=>dispatch(setSelectedConversation(null))}>
                         <PenSquare size={14} />
@@ -191,18 +191,18 @@ function SideBar() {
                 <div className='px-4 pt-3'>
                     <label className='glass-panel flex items-center gap-2 rounded-xl px-3 py-2 text-slate-500 focus-within:border-white/25'>
                         <Search size={14} />
-                        <input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder='Search chats' className='min-w-0 flex-1 bg-transparent text-sm text-slate-200 outline-none placeholder:text-slate-600' />
+                        <input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder='Search chats' className='min-w-0 flex-1 bg-transparent text-[1rem] text-slate-200 outline-none placeholder:text-slate-400' />
                     </label>
                 </div>
 
                 {conversations.length == 0
                     ?
-                    <div className='px-5 pt-4 pb-1.5 text-[10.5px] font-semibold uppercase tracking-widest text-slate-600'>
+                    <div className='px-5 pt-4 pb-1.5 text-[0.875rem] font-semibold uppercase tracking-widest text-slate-400'>
                         No Recent Conversations
                     </div>
                     :
                     (
-                        <div className='px-5 pt-4 pb-1.5 text-[10.5px] font-semibold uppercase tracking-widest text-slate-600'>
+                        <div className='px-5 pt-4 pb-1.5 text-[0.875rem] font-semibold uppercase tracking-widest text-slate-400'>
                             Recents
                         </div>
                     )}
@@ -219,7 +219,7 @@ function SideBar() {
                                     <div className={`flex items-center justify-center shrink-0 w-[28px] h-[28px] rounded-lg transition-colors duration-150 ${isActive ? modeColor(conv) : "bg-white/[0.05] text-slate-500"}`}>
                                     {React.createElement(modeIcon(conv.agent), { size: 13 })}
                                 </div>
-                                <span className={`text-[16px] font-medium truncate ${isActive ? "text-slate-100" : "text-slate-300"}`}>
+                                <span className={`text-[1.0556rem] leading-snug font-medium truncate ${isActive ? "text-slate-100" : "text-slate-300"}`}>
                                     {conv?.title || "New Chat"}
                                 </span>
                                 </button>
@@ -259,8 +259,8 @@ function SideBar() {
 
                             </div>
                             <div className='flex-1 min-w-0'>
-                                <p className='text-[13.5px] font-semibold text-slate-100 truncate'>{userData?.name || "user"}</p>
-                                <p className='text-[11px] text-slate-600 mt-px'>Free plan</p>
+                                <p className='text-[0.8889rem] font-semibold text-slate-100 truncate'>{userData?.name || "user"}</p>
+                                <p className='text-[0.875rem] text-slate-400 mt-px'>Free plan</p>
                             </div>
                             <div className='flex gap-1'>
                                 <button title="Settings" aria-label="Settings" className='flex items-center justify-center w-7 h-7 rounded-[7px] border-none bg-transparent text-slate-600 cursor-pointer hover:bg-white/[0.08] hover:text-slate-300 transition-all duration-150'>

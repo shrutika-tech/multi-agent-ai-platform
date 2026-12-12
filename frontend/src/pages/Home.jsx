@@ -88,11 +88,11 @@ function Home() {
 {!userData && !guestMode &&   <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur'>
                 <div role='dialog' aria-modal='true' aria-labelledby='signin-title' className='w-[calc(100vw-2rem)] max-w-[340px] bg-[#13151c] border border-white/[0.08] rounded-2xl p-5 sm:p-7 flex flex-col gap-5'>
                     <div className='flex flex-col gap-1'>
-                        <h2 id='signin-title' className='text-[17px] font-semibold text-slate-100 tracking-tight'>Welcome to CortexAI</h2>
-                        <p className='text-[16px] text-slate-500'>Please sign in to continue using the app.</p>
+                        <h2 id='signin-title' className='text-[0.9444rem] font-semibold text-slate-100 tracking-tight'>Welcome to CortexAI</h2>
+                        <p className='text-[0.8889rem] text-slate-500'>Please sign in to continue using the app.</p>
                     </div>
 
-                    {signInError && <p role='alert' className='text-[15px] text-red-400 break-words'>{signInError}</p>}
+                    {signInError && <p role='alert' className='text-[0.875rem] text-red-400 break-words'>{signInError}</p>}
 
                     <button disabled={isSigningIn} className='w-full flex items-center justify-center gap-3 py-[11px] rounded-xl text-sm font-medium text-black/90 bg-white hover:bg-gray-200 disabled:opacity-60 disabled:cursor-wait transition-all duration-150 cursor-pointer' onClick={googleLogin}>
                         <FcGoogle size={15} />
