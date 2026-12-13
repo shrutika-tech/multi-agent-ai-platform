@@ -19,18 +19,23 @@ export const generatePdf = async (data) => new Promise((resolve, reject) => {
   doc.on("error", reject)
 
   const footer = () => {
-    doc.save()
-    doc.strokeColor("#E5E7EB").lineWidth(0.7).moveTo(left, pageHeight - 88).lineTo(right, pageHeight - 88).stroke()
-    doc.font("Helvetica").fontSize(8).fillColor(muted).text("CortexAI", left, pageHeight - 80, { width: 180, lineBreak: false })
-    doc.text(`Page ${pageNumber}`, right - 55, pageHeight - 80, { width: 55, align: "right", lineBreak: false })
-    doc.restore()
-  }
+  const savedX = doc.x
+  const savedY = doc.y
+  doc.save()
+  doc.strokeColor("#E5E7EB").lineWidth(0.7).moveTo(left, pageHeight - 88).lineTo(right, pageHeight - 88).stroke()
+  doc.font("Helvetica").fontSize(8).fillColor(muted).text("CortexAI", left, pageHeight - 80, { width: 180, lineBreak: false })
+  doc.text(`Page ${pageNumber}`, right - 55, pageHeight - 80, { width: 55, align: "right", lineBreak: false })
+  doc.restore()
+  doc.x = savedX
+  doc.y = savedY
+}
 
   doc.on("pageAdded", () => {
-    pageNumber += 1
-    doc.y = 62
-    footer()
-  })
+  pageNumber += 1
+  footer()
+  doc.x = left
+  doc.y = 62
+})
 
   const ensureSpace = (height) => {
     if (doc.y + height > pageHeight - 72) {
@@ -70,6 +75,5 @@ export const generatePdf = async (data) => new Promise((resolve, reject) => {
     }
   })
 
-  footer()
   doc.end()
 })
