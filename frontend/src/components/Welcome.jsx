@@ -25,7 +25,7 @@ export default function Welcome({ user, agent, onPick }) {
     const rendered = selected.replace(/,?\s*\{name\}/g, firstName ? (selected.includes(", {name}") ? ", " + firstName : " " + firstName) : "").replace(/\s+([?.!,])/g, "$1").trim()
     try { sessionStorage.setItem("orbit_last_welcome_greeting", selected) } catch {}
     return rendered
-  }, [])
+    }, [user?.name])
   const accent = MODE_THEMES[mode]?.accent || MODE_THEMES.Auto.accent
 
   return (
